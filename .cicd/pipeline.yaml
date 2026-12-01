@@ -1,0 +1,18 @@
+stages:
+  compile:
+    container:
+      dockerfile: Dockerfile
+      context: .
+    steps:
+      - mkdir -p build
+      - g++ -std=c++17 -O2 -Wall -Wextra -pedantic src/main.cpp -o build/hello-world
+    outbox:
+      - build/hello-world
+
+artifacts:
+  hello-world:
+    package: mrdalrymple/hello-world
+    version: "0.1.0"
+    files:
+      - from: compile/build/hello-world
+        to: /
