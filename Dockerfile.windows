@@ -11,4 +11,4 @@ RUN Invoke-WebRequest -UseBasicParsing -OutFile C:\w64devkit.exe https://github.
     Remove-Item C:\w64devkit.exe
 RUN setx /M PATH ('C:\w64devkit\bin;' + $env:PATH)
 
-WORKDIR C:\workspace
+WORKDIR C:/workspace
