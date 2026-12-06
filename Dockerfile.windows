@@ -1,0 +1,14 @@
+# Windows build image: Server Core plus the w64devkit MinGW-w64 GCC toolchain.
+# MinGW is used instead of MSVC to keep the image small. Consumers that link
+# the Windows library must use the same toolchain (see README).
+FROM mcr.microsoft.com/windows/servercore:ltsc2022
+
+SHELL ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';"]
+
+ARG W64DEVKIT_VERSION=2.0.0
+RUN Invoke-WebRequest -UseBasicParsing -OutFile C:\w64devkit.exe https://github.com/skeeto/w64devkit/releases/download/v$env:W64DEVKIT_VERSION/w64devkit-x64-$env:W64DEVKIT_VERSION.exe; \
+    Start-Process -Wait -FilePath C:\w64devkit.exe -ArgumentList '-oC:\', '-y'; \
+    Remove-Item C:\w64devkit.exe
+RUN setx /M PATH ('C:\w64devkit\bin;' + $env:PATH)
+
+WORKDIR C:\workspace

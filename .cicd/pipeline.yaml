@@ -1,18 +1,45 @@
+# One repository, two build stages: the same library built for Linux and
+# Windows from separate Dockerfiles. The stages are independent, so they may
+# run in either order (or concurrently, if compatible Docker hosts exist).
 stages:
-  compile:
+  build-linux:
     container:
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.linux
       context: .
+      platform: linux/amd64
     steps:
       - mkdir -p build
-      - g++ -std=c++17 -O2 -Wall -Wextra -pedantic src/main.cpp -o build/hello-world
+      - g++ -std=c++17 -O2 -Wall -Wextra -pedantic -Iinclude -c src/greet.cpp -o build/greet.o
+      - ar rcs build/libgreet.a build/greet.o
+      - g++ -std=c++17 -O2 -Wall -Wextra -pedantic -Iinclude src/test_greet.cpp build/libgreet.a -o build/test_greet
+      - ./build/test_greet
     outbox:
-      - build/hello-world
+      - build/libgreet.a
+      - include/greet/greet.h
 
+  build-windows:
+    container:
+      dockerfile: Dockerfile.windows
+      context: .
+      platform: windows/amd64
+    steps:
+      - New-Item -ItemType Directory -Force -Path build | Out-Null
+      - g++ -std=c++17 -O2 -Wall -Wextra -pedantic -Iinclude -c src/greet.cpp -o build/greet.o; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - ar rcs build/libgreet.a build/greet.o; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - g++ -std=c++17 -O2 -Wall -Wextra -pedantic -Iinclude src/test_greet.cpp build/libgreet.a -o build/test_greet.exe; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - ./build/test_greet.exe; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    outbox:
+      - build/libgreet.a
+
+# A single package carrying the headers plus a static library per OS.
 artifacts:
-  hello-world:
-    package: mrdalrymple/hello-world
+  greet:
+    package: mrdalrymple/greet
     version: "0.1.0"
     files:
-      - from: compile/build/hello-world
-        to: /
+      - from: build-linux/include/greet/greet.h
+        to: include/greet/
+      - from: build-linux/build/libgreet.a
+        to: linux/
+      - from: build-windows/build/libgreet.a
+        to: windows/
