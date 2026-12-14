@@ -32,9 +32,8 @@ stages:
       - build/libgreet.a
 
 # A single package carrying the headers plus a static library per OS.
-artifacts:
-  greet:
-    package: mrdalrymple/greet
+packages:
+  mrdalrymple/greet:
     version: "0.1.0"
     files:
       - from: build-linux/include/greet/greet.h
